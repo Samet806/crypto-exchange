@@ -1,0 +1,24 @@
+services:
+
+  postgres-wallet:
+    image: postgres:16-alpine
+    container_name: postgres-wallet
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: walletdb
+      POSTGRES_USER: walletuser
+      POSTGRES_PASSWORD: walletpass
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres-wallet-data:/var/lib/postgresql/data
+    networks:
+      - crypto-network
+
+volumes:
+  postgres-wallet-data:
+
+networks:
+  crypto-network:
+    external: true
+    name: crypto-network

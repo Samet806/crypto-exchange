@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Email Doğrulama</title>
+</head>
+<body style="font-family: Arial, sans-serif; background-color: #f5f5f5; margin: 0; padding: 20px;">
+<div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+
+    <h1 style="color: #2c3e50; text-align: center;">Crypto Exchange'e Hoş Geldiniz!</h1>
+
+    <p style="color: #555; font-size: 16px;">
+        Merhaba <strong th:text="${firstName}">Kullanıcı</strong>,
+    </p>
+
+    <p style="color: #555; font-size: 16px;">
+        Crypto Exchange'e kaydolduğunuz için teşekkürler. Hesabınızı aktifleştirmek için
+        aşağıdaki butona tıklayın:
+    </p>
+
+    <div style="text-align: center; margin: 30px 0;">
+        <a th:href="${verificationLink}"
+           style="background-color: #3498db; color: white; padding: 14px 30px;
+                  text-decoration: none; border-radius: 5px; display: inline-block;
+                  font-size: 16px; font-weight: bold;">
+            Email Adresimi Doğrula
+        </a>
+    </div>
+
+    <p style="color: #777; font-size: 14px;">
+        Buton çalışmıyorsa aşağıdaki linki kopyalayıp tarayıcınıza yapıştırabilirsiniz:
+    </p>
+
+    <p style="color: #3498db; font-size: 14px; word-break: break-all;">
+        <a th:href="${verificationLink}" th:text="${verificationLink}">link</a>
+    </p>
+
+    <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
+
+    <p style="color: #999; font-size: 12px; text-align: center;">
+        Bu link 24 saat boyunca geçerlidir. Eğer bu kaydı siz yapmadıysanız, bu emaili
+        görmezden gelebilirsiniz.
+    </p>
+
+    <p style="color: #999; font-size: 12px; text-align: center;">
+        © 2025 Crypto Exchange. Tüm hakları saklıdır.
+    </p>
+
+</div>
+</body>
+</html>

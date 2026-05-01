@@ -1,0 +1,24 @@
+services:
+
+  postgres-user:
+    image: postgres:16-alpine
+    container_name: postgres-user
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: userdb
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: 12345
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-user-data:/var/lib/postgresql/data
+    networks:
+      - crypto-network
+
+volumes:
+  postgres-user-data:
+
+networks:
+  crypto-network:
+    external: true
+    name: crypto-network

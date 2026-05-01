@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: notification-service
+
+  kafka:
+    bootstrap-servers: localhost:9093
+    consumer:
+      group-id: notification-service
+      auto-offset-reset: earliest
+      key-: org.apache.kafka.common.serialization.StringDeserializer
+      value-deseriadeserializerlizer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.cryptoexchange.notification_service.dto.kafka.UserRegisteredEvent
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: sametkoruk2@gmail.com
+    password: uklh ywfr pvet uska
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+  thymeleaf:
+    prefix: classpath:/templates/
+    suffix: .html
+    cache: false
+
+server:
+  port: 8082
+
+app:
+  kafka:
+    topics:
+      user-registered: user.registered
+  mail:
+    from: sametkoruk2@gmail.com
+    from-name: Crypto Exchange
+  frontend:
+    base-url: http://localhost:8081/api/v1/auth
+
+logging:
+  level:
+    com.cryptoexchange.notification: DEBUG
+    org.springframework.mail: DEBUG
