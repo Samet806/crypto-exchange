@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: trade-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5435/tradedb
+    username: tradeuser
+    password: tradepass
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+
+  kafka:
+    bootstrap-servers: localhost:9093
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: false
+
+server:
+  port: 8084
+
+grpc:
+  server:
+    port: 9090

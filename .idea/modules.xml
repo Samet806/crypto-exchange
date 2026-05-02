@@ -3,6 +3,7 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/crypto-exchange.iml" filepath="$PROJECT_DIR$/.idea/crypto-exchange.iml" />
+      <module fileurl="file://$PROJECT_DIR$/services/trade-service/trade-service.iml" filepath="$PROJECT_DIR$/services/trade-service/trade-service.iml" />
     </modules>
   </component>
 </project>

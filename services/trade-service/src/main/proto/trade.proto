@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package trade;
+
+option java_multiple_files = true;
+option java_package = "com.cryptoexchange.trade_service.grpc";
+option java_outer_classname = "TradeProto";
+
+service TradeService {
+  rpc ExecuteTrade (TradeRequest) returns (TradeResponse);
+}
+
+message TradeRequest {
+  string symbol = 1;      // Örn: "BTC/USDT"
+  string price = 2;       // BigDecimal için string (Hassasiyet kaybı olmaması için)
+  string amount = 3;      // Örn: 0.5
+  string buyerId = 4;     // Entity'deki buyer_id ile eşleşecek
+  string sellerId = 5;    // Entity'deki seller_id ile eşleşecek
+  string buyOrderId = 6;  // Entity'deki buy_order_id
+  string sellOrderId = 7; // Entity'deki sell_order_id
+}
+
+message TradeResponse {
+  string tradeId = 1;     // DB'deki UUID
+  string status = 2;      // "SUCCESS", "FAILED"
+  string message = 3;     // İşlem detayı
+}

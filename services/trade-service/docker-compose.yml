@@ -1,0 +1,21 @@
+services:
+  postgres-trade:
+    image: postgres:16-alpine
+    container_name: postgres-trade
+    environment:
+      POSTGRES_DB: tradedb
+      POSTGRES_USER: tradeuser
+      POSTGRES_PASSWORD: tradepass
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres-trade-data:/var/lib/postgresql/data
+    networks:
+      - crypto-network
+
+volumes:
+  - postgres-trade
+networks:
+  crypto-network:
+    external: true
+    name: crypto-network

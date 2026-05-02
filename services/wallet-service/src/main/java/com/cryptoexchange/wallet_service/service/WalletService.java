@@ -5,6 +5,7 @@ import com.cryptoexchange.wallet_service.dto.response.TransactionResponse;
 import com.cryptoexchange.wallet_service.dto.response.WalletResponse;
 import com.cryptoexchange.wallet_service.entity.*;
 import com.cryptoexchange.wallet_service.event.BalanceUpdatedEvent;
+import com.cryptoexchange.wallet_service.event.TradeExecutedEvent;
 import com.cryptoexchange.wallet_service.event.WalletCreatedEvent;
 import com.cryptoexchange.wallet_service.exception.InsufficientBalanceException;
 import com.cryptoexchange.wallet_service.exception.WalletNotFoundException;
@@ -274,5 +275,141 @@ public class WalletService {
 
 
         applicationEventPublisher.publishEvent(event);
+    }
+
+    @Transactional
+    public void settleTrade(TradeExecutedEvent event) {
+        String[] parts = event.getSymbol().split("/");
+        String baseAsset = parts[0];   // BTC
+        String quoteAsset = parts[1];  // USDT
+
+        BigDecimal baseAmount = event.getAmount();                       // 0.01 BTC
+        BigDecimal quoteAmount = event.getPrice().multiply(baseAmount);  // 600 USDT
+
+        // Buyer: locked USDT azalır, available BTC artar
+        settleBuyer(event.getBuyerId(), baseAsset, baseAmount, quoteAsset, quoteAmount, event.getTradeId());
+
+        // Seller: locked BTC azalır, available USDT artar
+        settleSeller(event.getSellerId(), baseAsset, baseAmount, quoteAsset, quoteAmount, event.getTradeId());
+    }
+
+    private void settleBuyer(
+            UUID buyerId,
+            String baseAsset, BigDecimal baseAmount,
+            String quoteAsset, BigDecimal quoteAmount,
+            UUID tradeId) {
+
+        Wallet wallet = walletRepository.findByUserId(buyerId)
+                .orElseThrow(() -> new WalletNotFoundException(
+                        "Buyer wallet not found: " + buyerId));
+
+        // 1. Locked quote (USDT) azalt
+        Balance quoteBalance = balanceRepository
+                .findByWalletIdAndAssetForUpdate(wallet.getId(), quoteAsset)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Buyer has no " + quoteAsset + " balance"));
+
+        if (quoteBalance.getLockedAmount().compareTo(quoteAmount) < 0) {
+            throw new IllegalStateException(
+                    "Insufficient locked " + quoteAsset + " for buyer");
+        }
+
+        BigDecimal balanceBefore = quoteBalance.getAvailableAmount();
+        quoteBalance.setLockedAmount(quoteBalance.getLockedAmount().subtract(quoteAmount));
+        Balance savedQuote = balanceRepository.save(quoteBalance);
+
+        recordTransaction(
+                wallet.getId(), quoteAsset, quoteAmount,
+                TransactionType.SETTLE_BUY, tradeId.toString(),
+                balanceBefore, savedQuote.getAvailableAmount()
+        );
+        publishBalanceUpdated(wallet, savedQuote, "SETTLE_BUY");
+
+        // 2. Available base (BTC) ekle
+        Balance baseBalance = balanceRepository
+                .findByWalletIdAndAsset(wallet.getId(), baseAsset)
+                .orElseGet(() -> {
+                    Balance newBalance = Balance.builder()
+                            .asset(baseAsset)
+                            .availableAmount(BigDecimal.ZERO)
+                            .lockedAmount(BigDecimal.ZERO)
+                            .build();
+                    wallet.addBalance(newBalance);
+                    return newBalance;
+                });
+
+        BigDecimal baseBalanceBefore = baseBalance.getAvailableAmount();
+        baseBalance.setAvailableAmount(baseBalance.getAvailableAmount().add(baseAmount));
+        Balance savedBase = balanceRepository.save(baseBalance);
+
+        recordTransaction(
+                wallet.getId(), baseAsset, baseAmount,
+                TransactionType.SETTLE_BUY, tradeId.toString(),
+                baseBalanceBefore, savedBase.getAvailableAmount()
+        );
+        publishBalanceUpdated(wallet, savedBase, "SETTLE_BUY");
+
+        log.info("Buyer settled: userId={}, +{} {}, -{} locked {}",
+                buyerId, baseAmount, baseAsset, quoteAmount, quoteAsset);
+    }
+
+    private void settleSeller(
+            UUID sellerId,
+            String baseAsset, BigDecimal baseAmount,
+            String quoteAsset, BigDecimal quoteAmount,
+            UUID tradeId) {
+
+        Wallet wallet = walletRepository.findByUserId(sellerId)
+                .orElseThrow(() -> new WalletNotFoundException(
+                        "Seller wallet not found: " + sellerId));
+
+        // 1. Locked base (BTC) azalt
+        Balance baseBalance = balanceRepository
+                .findByWalletIdAndAssetForUpdate(wallet.getId(), baseAsset)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Seller has no " + baseAsset + " balance"));
+
+        if (baseBalance.getLockedAmount().compareTo(baseAmount) < 0) {
+            throw new IllegalStateException(
+                    "Insufficient locked " + baseAsset + " for seller");
+        }
+
+        BigDecimal balanceBefore = baseBalance.getAvailableAmount();
+        baseBalance.setLockedAmount(baseBalance.getLockedAmount().subtract(baseAmount));
+        Balance savedBase = balanceRepository.save(baseBalance);
+
+        recordTransaction(
+                wallet.getId(), baseAsset, baseAmount,
+                TransactionType.SETTLE_SELL, tradeId.toString(),
+                balanceBefore, savedBase.getAvailableAmount()
+        );
+        publishBalanceUpdated(wallet, savedBase, "SETTLE_SELL");
+
+        // 2. Available quote (USDT) ekle
+        Balance quoteBalance = balanceRepository
+                .findByWalletIdAndAsset(wallet.getId(), quoteAsset)
+                .orElseGet(() -> {
+                    Balance newBalance = Balance.builder()
+                            .asset(quoteAsset)
+                            .availableAmount(BigDecimal.ZERO)
+                            .lockedAmount(BigDecimal.ZERO)
+                            .build();
+                    wallet.addBalance(newBalance);
+                    return newBalance;
+                });
+
+        BigDecimal quoteBalanceBefore = quoteBalance.getAvailableAmount();
+        quoteBalance.setAvailableAmount(quoteBalance.getAvailableAmount().add(quoteAmount));
+        Balance savedQuote = balanceRepository.save(quoteBalance);
+
+        recordTransaction(
+                wallet.getId(), quoteAsset, quoteAmount,
+                TransactionType.SETTLE_SELL, tradeId.toString(),
+                quoteBalanceBefore, savedQuote.getAvailableAmount()
+        );
+        publishBalanceUpdated(wallet, savedQuote, "SETTLE_SELL");
+
+        log.info("Seller settled: userId={}, +{} {}, -{} locked {}",
+                sellerId, quoteAmount, quoteAsset, baseAmount, baseAsset);
     }
 }

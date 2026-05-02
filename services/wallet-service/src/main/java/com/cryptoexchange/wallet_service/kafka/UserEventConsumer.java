@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 public class UserEventConsumer {
 
     private final WalletService walletService;
+    public static final String CONSUMER_GROUP = "wallet-service";
 
     public UserEventConsumer(WalletService walletService) {
         this.walletService = walletService;
@@ -20,7 +21,9 @@ public class UserEventConsumer {
 
     @KafkaListener(
             topics = "user.activated",
-            groupId = "wallet-service"
+            groupId = CONSUMER_GROUP ,
+            properties = {
+            "spring.json.value.default.type=com.cryptoexchange.wallet_service.event.UserActivatedEvent" }
     )
     public void handleUserActivated(UserActivatedEvent event){
         log.info("Received UserActivatedEvent: userId={}, email={}",
