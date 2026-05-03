@@ -24,7 +24,7 @@ public class GrpcMatchingService extends MatchingServiceGrpc.MatchingServiceImpl
                 request.getPrice(), request.getAmount());
 
         try {
-            matchingService.processOrder(request);  // ← addOrder yerine processOrder
+            matchingService.processOrder(request);
 
             MatchingOrderResponse response = MatchingOrderResponse.newBuilder()
                     .setOrderId(request.getOrderId())

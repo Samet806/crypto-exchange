@@ -1,7 +1,6 @@
 package com.crypto_exchange.matching_engine.service;
 
 import com.cryptoexchange.matching_engine.grpc.MatchingOrderRequest;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -105,7 +104,9 @@ public class OrderBookService {
     }
 
     private String buildOrderbookKey(String symbol, String side) {
-        return "orderbook:" + normalizeSymbol(symbol) + ":" + side;
+        String result= "orderbook:" + normalizeSymbol(symbol) + ":" + side;
+        log.info("Debug orderkey:{}",result);
+        return result;
     }
 
     private String buildOrderKey(String orderId) {

@@ -1,11 +1,14 @@
 package com.crypto_exchange.matching_engine.service;
 
+import com.crypto_exchange.matching_engine.event.TradeMatchedEvent;
+import com.crypto_exchange.matching_engine.kafka.MatchingEventPublisher;
 import com.cryptoexchange.matching_engine.grpc.MatchingOrderRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -16,6 +19,7 @@ import java.util.UUID;
 public class MatchingService {
 
     private final OrderBookService orderBookService;
+    private final MatchingEventPublisher  eventPublisher;
 
     public void processOrder(MatchingOrderRequest order) {
         String oppositeSide = "BUY".equals(order.getSide()) ? "SELL" : "BUY";
@@ -94,7 +98,19 @@ public class MatchingService {
         // Karşı order'ı orderbook'tan kaldır
         orderBookService.removeOrder(oppositeOrderId, order.getSymbol());
 
-        // TODO: Kafka'ya trade-matched event yayınla (sıradaki adım)
+        TradeMatchedEvent event = TradeMatchedEvent.builder()
+                .buyOrderId(buyOrderId)
+                .sellOrderId(sellOrderId)
+                .buyerId(buyerId)
+                .sellerId(sellerId)
+                .symbol(order.getSymbol())
+                .price(tradePrice)
+                .amount(tradeAmount)
+                .matchedAt(LocalDateTime.now())
+                .build();
+
+        eventPublisher.publishTradeMatched(event);
+
 
         log.info("Trade matched: tradeId(simulated)={}, buyOrderId={}, sellOrderId={}",
                 UUID.randomUUID(), buyOrderId, sellOrderId);
