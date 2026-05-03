@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package matching;
+
+option java_multiple_files = true;
+option java_package = "com.cryptoexchange.matching_engine.grpc";
+option java_outer_classname = "MatchingProto";
+
+service MatchingService {
+  rpc SubmitOrder (MatchingOrderRequest) returns (MatchingOrderResponse);
+  rpc CancelOrder (CancelRequest) returns (CancelResponse);
+}
+
+message MatchingOrderRequest {
+  string order_id = 1;
+  string user_id = 2;
+  string symbol = 3;       // "BTC/USDT"
+  string side = 4;          // "BUY" or "SELL"
+  string price = 5;         // BigDecimal as string
+  string amount = 6;        // BigDecimal as string
+}
+
+message MatchingOrderResponse {
+  string order_id = 1;
+  string status = 2;        // "ACCEPTED", "REJECTED"
+  string message = 3;
+}
+
+message CancelRequest {
+  string order_id = 1;
+  string symbol = 2;
+}
+
+message CancelResponse {
+  string order_id = 1;
+  string status = 2;        // "CANCELLED", "NOT_FOUND"
+  string message = 3;
+}

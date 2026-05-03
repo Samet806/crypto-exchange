@@ -5,11 +5,10 @@ import com.cryptoexchange.trade_service.entity.Trade;
 import com.cryptoexchange.trade_service.event.TradeExecutedEvent;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.ReportingPolicy;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
+@Mapper(componentModel = "spring")
 public interface TradeMapper {
 
 

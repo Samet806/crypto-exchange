@@ -7,6 +7,7 @@ import com.cryptoexchange.trade_service.grpc.TradeRequest;
 import com.cryptoexchange.trade_service.grpc.TradeResponse;
 import com.cryptoexchange.trade_service.mapper.TradeMapper;
 import com.cryptoexchange.trade_service.repository.TradeRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -18,17 +19,14 @@ import java.util.UUID;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class TradeService {
 
     private final TradeRepository tradeRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
     private  final TradeMapper tradeMapper;
 
-    public TradeService(TradeRepository tradeRepository, ApplicationEventPublisher applicationEventPublisher, TradeMapper tradeMapper) {
-        this.tradeRepository = tradeRepository;
-        this.applicationEventPublisher = applicationEventPublisher;
-        this.tradeMapper = tradeMapper;
-    }
+
 
     @Transactional
     public TradeResponse processTrade(TradeRequest request) {

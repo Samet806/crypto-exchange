@@ -14,7 +14,8 @@ services:
       - crypto-network
 
 volumes:
-  - postgres-trade
+  postgres-trade-data:
+
 networks:
   crypto-network:
     external: true

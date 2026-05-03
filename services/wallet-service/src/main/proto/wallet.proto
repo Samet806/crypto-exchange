@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package wallet;
+
+option java_multiple_files = true;
+option java_package = "com.cryptoexchange.wallet_service.grpc";
+option java_outer_classname = "WalletProto";
+
+service WalletService {
+  rpc LockBalance (LockRequest) returns (LockResponse);
+  rpc UnlockBalance (LockRequest) returns (LockResponse);
+}
+
+message LockRequest {
+  string user_id = 1;
+  string asset = 2;
+  string amount = 3;       // BigDecimal için string (precision korunsun)
+  string order_id = 4;
+}
+
+message LockResponse {
+  string asset = 1;
+  string available_amount = 2;
+  string locked_amount = 3;
+  string status = 4;       // "SUCCESS" veya "FAILED"
+  string message = 5;
+}

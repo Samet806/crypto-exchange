@@ -56,3 +56,7 @@ logging:
 
 jwt:
   secret: FaC2N5tUi1obyEcxLo+f3qvqb6Qs1DaCiX0enCJPl9g=
+
+grpc:
+  server:
+    port: 9091

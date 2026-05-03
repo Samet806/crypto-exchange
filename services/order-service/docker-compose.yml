@@ -1,0 +1,22 @@
+services:
+  postgres-order:
+    image: postgres:16-alpine
+    container_name: postgres-order
+    environment:
+      POSTGRES_DB: orderdb
+      POSTGRES_USER: orderuser
+      POSTGRES_PASSWORD: orderpass
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres-order-data:/var/lib/postgresql/data
+    networks:
+      - crypto-network
+
+volumes:
+  postgres-order-data:
+
+networks:
+  crypto-network:
+    external: true
+    name: crypto-network
