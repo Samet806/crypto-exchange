@@ -2,8 +2,10 @@ package com.cryptoexchange.trade_service.controller;
 
 import com.cryptoexchange.trade_service.dto.response.TradeSpecialResponse;
 import com.cryptoexchange.trade_service.grpc.TradeResponse;
+import com.cryptoexchange.trade_service.security.UserPrincipal;
 import com.cryptoexchange.trade_service.service.TradeService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,8 +23,8 @@ public class TradeController {
 
     @GetMapping("/me")
     public ResponseEntity<List<TradeSpecialResponse>> getMyTrades(
-            @RequestHeader("X-User-Id") UUID userId) {
-        return ResponseEntity.ok(tradeService.getTradesByUser(userId));
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(tradeService.getTradesByUser(principal.getUserId()));
     }
 
     @GetMapping("/symbol/{symbol}")

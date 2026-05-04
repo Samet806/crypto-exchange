@@ -20,6 +20,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -36,8 +37,12 @@ public class WalletService {
     private final WalletTransactionRepository walletTransactionRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
 
-
-    public WalletService(WalletRepository walletRepository, WalletEventPublisher walletEventPublisher, BalanceRepository balanceRepository, WalletMapper walletMapper, WalletTransactionRepository walletTransactionRepository, ApplicationEventPublisher applicationEventPublisher) {
+    public WalletService(WalletRepository walletRepository,
+                         WalletEventPublisher walletEventPublisher,
+                         BalanceRepository balanceRepository,
+                         WalletMapper walletMapper,
+                         WalletTransactionRepository walletTransactionRepository,
+                         ApplicationEventPublisher applicationEventPublisher) {
         this.walletRepository = walletRepository;
         this.walletEventPublisher = walletEventPublisher;
         this.balanceRepository = balanceRepository;
@@ -68,7 +73,6 @@ public class WalletService {
                         .createdAt(LocalDateTime.now())
                         .build()
         );
-
     }
 
     @Transactional(readOnly = true)
@@ -88,14 +92,12 @@ public class WalletService {
 
         Balance balance = balanceRepository
                 .findByWalletIdAndAssetForUpdate(wallet.getId(), asset)
-                .orElseGet(() -> {
-                    return Balance.builder()
-                            .wallet(wallet)
-                            .asset(asset)
-                            .availableAmount(BigDecimal.ZERO)
-                            .lockedAmount(BigDecimal.ZERO)
-                            .build();
-                });
+                .orElseGet(() -> Balance.builder()
+                        .wallet(wallet)
+                        .asset(asset)
+                        .availableAmount(BigDecimal.ZERO)
+                        .lockedAmount(BigDecimal.ZERO)
+                        .build());
 
         BigDecimal balanceBefore = balance.getAvailableAmount();
         balance.setAvailableAmount(balance.getAvailableAmount().add(amount));
@@ -221,7 +223,9 @@ public class WalletService {
 
         log.info("Balance unlocked: userId={}, asset={}, amount={}, orderId={}",
                 userId, asset, amount, orderId);
+
         publishBalanceUpdated(wallet, saved, "UNLOCK");
+
         return walletMapper.toBalanceResponse(saved);
     }
 
@@ -234,47 +238,6 @@ public class WalletService {
         return walletTransactionRepository
                 .findByWalletIdOrderByCreatedAtDesc(wallet.getId(), pageable)
                 .map(walletMapper::toTransactionResponse);
-    }
-
-    private void recordTransaction(
-            UUID walletId,
-            String asset,
-            BigDecimal amount,
-            TransactionType type,
-            String referenceId,
-            BigDecimal balanceBefore,
-            BigDecimal balanceAfter) {
-
-        WalletTransaction tx = WalletTransaction.builder()
-                .walletId(walletId)
-                .asset(asset)
-                .amount(amount)
-                .type(type)
-                .referenceId(referenceId)
-                .balanceBefore(balanceBefore)
-                .balanceAfter(balanceAfter)
-                .build();
-
-         walletTransactionRepository.save(tx);
-    }
-
-    private void publishBalanceUpdated(
-            Wallet wallet,
-            Balance balance,
-            String operation) {
-
-        BalanceUpdatedEvent event = BalanceUpdatedEvent.builder()
-                .walletId(wallet.getId())
-                .userId(wallet.getUserId())
-                .asset(balance.getAsset())
-                .availableAmount(balance.getAvailableAmount())
-                .lockedAmount(balance.getLockedAmount())
-                .operation(operation)
-                .occurredAt(LocalDateTime.now())
-                .build();
-
-
-        applicationEventPublisher.publishEvent(event);
     }
 
     @Transactional
@@ -328,15 +291,12 @@ public class WalletService {
         // 2. Available base (BTC) ekle
         Balance baseBalance = balanceRepository
                 .findByWalletIdAndAsset(wallet.getId(), baseAsset)
-                .orElseGet(() -> {
-                    Balance newBalance = Balance.builder()
-                            .asset(baseAsset)
-                            .availableAmount(BigDecimal.ZERO)
-                            .lockedAmount(BigDecimal.ZERO)
-                            .build();
-                    wallet.addBalance(newBalance);
-                    return newBalance;
-                });
+                .orElseGet(() -> Balance.builder()
+                        .wallet(wallet)
+                        .asset(baseAsset)
+                        .availableAmount(BigDecimal.ZERO)
+                        .lockedAmount(BigDecimal.ZERO)
+                        .build());
 
         BigDecimal baseBalanceBefore = baseBalance.getAvailableAmount();
         baseBalance.setAvailableAmount(baseBalance.getAvailableAmount().add(baseAmount));
@@ -388,15 +348,12 @@ public class WalletService {
         // 2. Available quote (USDT) ekle
         Balance quoteBalance = balanceRepository
                 .findByWalletIdAndAsset(wallet.getId(), quoteAsset)
-                .orElseGet(() -> {
-                    Balance newBalance = Balance.builder()
-                            .asset(quoteAsset)
-                            .availableAmount(BigDecimal.ZERO)
-                            .lockedAmount(BigDecimal.ZERO)
-                            .build();
-                    wallet.addBalance(newBalance);
-                    return newBalance;
-                });
+                .orElseGet(() -> Balance.builder()
+                        .wallet(wallet)
+                        .asset(quoteAsset)
+                        .availableAmount(BigDecimal.ZERO)
+                        .lockedAmount(BigDecimal.ZERO)
+                        .build());
 
         BigDecimal quoteBalanceBefore = quoteBalance.getAvailableAmount();
         quoteBalance.setAvailableAmount(quoteBalance.getAvailableAmount().add(quoteAmount));
@@ -411,5 +368,45 @@ public class WalletService {
 
         log.info("Seller settled: userId={}, +{} {}, -{} locked {}",
                 sellerId, quoteAmount, quoteAsset, baseAmount, baseAsset);
+    }
+
+    private void recordTransaction(
+            UUID walletId,
+            String asset,
+            BigDecimal amount,
+            TransactionType type,
+            String referenceId,
+            BigDecimal balanceBefore,
+            BigDecimal balanceAfter) {
+
+        WalletTransaction tx = WalletTransaction.builder()
+                .walletId(walletId)
+                .asset(asset)
+                .amount(amount)
+                .type(type)
+                .referenceId(referenceId)
+                .balanceBefore(balanceBefore)
+                .balanceAfter(balanceAfter)
+                .build();
+
+        walletTransactionRepository.save(tx);
+    }
+
+    private void publishBalanceUpdated(
+            Wallet wallet,
+            Balance balance,
+            String operation) {
+
+        BalanceUpdatedEvent event = BalanceUpdatedEvent.builder()
+                .walletId(wallet.getId())
+                .userId(wallet.getUserId())
+                .asset(balance.getAsset())
+                .availableAmount(balance.getAvailableAmount())
+                .lockedAmount(balance.getLockedAmount())
+                .operation(operation)
+                .occurredAt(LocalDateTime.now())
+                .build();
+
+        applicationEventPublisher.publishEvent(event);
     }
 }

@@ -3,6 +3,7 @@ package com.cryptoexchange.trade_service.service;
 import com.cryptoexchange.trade_service.dto.response.TradeSpecialResponse;
 import com.cryptoexchange.trade_service.entity.Trade;
 import com.cryptoexchange.trade_service.event.TradeExecutedEvent;
+import com.cryptoexchange.trade_service.event.TradeMatchedEvent;
 import com.cryptoexchange.trade_service.grpc.TradeRequest;
 import com.cryptoexchange.trade_service.grpc.TradeResponse;
 import com.cryptoexchange.trade_service.mapper.TradeMapper;
@@ -67,5 +68,36 @@ public class TradeService {
         return tradeMapper.toResponseList(
                 tradeRepository.findBySymbolOrderByCreatedAtDesc(symbol)
         );
+    }
+
+    @Transactional
+    public void processMatchedTrade(TradeMatchedEvent event) {
+        Trade trade = Trade.builder()
+                .symbol(event.getSymbol())
+                .price(event.getPrice())
+                .amount(event.getAmount())
+                .buyerId(UUID.fromString(event.getBuyerId()))
+                .sellerId(UUID.fromString(event.getSellerId()))
+                .buyOrderId(UUID.fromString(event.getBuyOrderId()))
+                .sellOrderId(UUID.fromString(event.getSellOrderId()))
+                .build();
+
+        Trade savedTrade = tradeRepository.save(trade);
+        log.info("Trade saved to DB: tradeId={}", savedTrade.getId());
+
+        // TradeExecutedEvent yayınla (Wallet ve Order servisleri dinleyecek)
+        TradeExecutedEvent executedEvent = TradeExecutedEvent.builder()
+                .tradeId(savedTrade.getId())
+                .buyOrderId(savedTrade.getBuyOrderId())
+                .sellOrderId(savedTrade.getSellOrderId())
+                .buyerId(savedTrade.getBuyerId())
+                .sellerId(savedTrade.getSellerId())
+                .symbol(savedTrade.getSymbol())
+                .price(savedTrade.getPrice())
+                .amount(savedTrade.getAmount())
+                .createdAt(savedTrade.getCreatedAt())
+                .build();
+
+        applicationEventPublisher.publishEvent(executedEvent);
     }
 }

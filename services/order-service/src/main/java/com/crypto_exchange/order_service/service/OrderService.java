@@ -6,6 +6,7 @@ import com.crypto_exchange.order_service.dto.response.OrderResponse;
 import com.crypto_exchange.order_service.entity.Order;
 import com.crypto_exchange.order_service.entity.OrderSide;
 import com.crypto_exchange.order_service.entity.OrderStatus;
+import com.crypto_exchange.order_service.event.TradeExecutedEvent;
 import com.crypto_exchange.order_service.exception.InvalidOrderException;
 import com.crypto_exchange.order_service.exception.OrderNotFoundException;
 import com.crypto_exchange.order_service.grpc.MatchingGrpcClient;
@@ -221,5 +222,42 @@ public class OrderService {
         if (!request.getSymbol().contains("/")) {
             throw new InvalidOrderException("Symbol must be in format BASE/QUOTE");
         }
+    }
+
+    @Transactional
+    public void markOrderAsFilled(TradeExecutedEvent event) {
+        UUID buyOrderId = event.getBuyOrderId();
+        UUID sellOrderId = event.getSellOrderId();
+        BigDecimal tradeAmount = event.getAmount();
+
+        // 1. Buy order güncelle
+        updateOrderFill(buyOrderId, tradeAmount, event.getTradeId());
+
+        // 2. Sell order güncelle
+        updateOrderFill(sellOrderId, tradeAmount, event.getTradeId());
+
+        log.info("Both orders updated for tradeId={}: buyOrderId={}, sellOrderId={}",
+                event.getTradeId(), buyOrderId, sellOrderId);
+    }
+
+    private void updateOrderFill(UUID orderId, BigDecimal tradeAmount, UUID tradeId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(
+                        "Order not found for trade settlement: " + orderId));
+
+        BigDecimal newFilled = order.getFilledAmount().add(tradeAmount);
+        order.setFilledAmount(newFilled);
+
+        // Status belirle
+        if (newFilled.compareTo(order.getAmount()) >= 0) {
+            order.setStatus(OrderStatus.FILLED);
+        } else {
+            order.setStatus(OrderStatus.PARTIALLY_FILLED);
+        }
+
+        orderRepository.save(order);
+
+        log.info("Order updated: orderId={}, status={}, filled={}/{}, tradeId={}",
+                orderId, order.getStatus(), newFilled, order.getAmount(), tradeId);
     }
 }
