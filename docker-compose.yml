@@ -1,0 +1,244 @@
+services:
+  # --- INFRASTRUCTURE ---
+  kafka:
+    image: confluentinc/cp-kafka:7.7.1
+    container_name: kafka
+    restart: unless-stopped
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:9094'
+      KAFKA_LISTENERS: 'PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9094,PLAINTEXT_HOST://0.0.0.0:9093'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:9093'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      CLUSTER_ID: 'MkU3OEVBNTcwNTJENDM2Qk'
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - crypto-network
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass redis12345
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - crypto-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "redis12345", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- GO API GATEWAY ---
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "8079:8079"
+    env_file: .env
+    volumes:
+      - ./services/api-gateway/.env:/app/.env
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - crypto-network
+
+  # --- JAVA MICROSERVICES ---
+  notification-service:
+    build: ./services/notification-service
+    container_name: notification-service
+    env_file: .env
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - crypto-network
+
+  trade-service:
+    build: ./services/trade-service
+    container_name: trade-service
+    env_file: .env
+    depends_on:
+      postgres-trade:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - crypto-network
+
+  # DÜZELTİLEN GİRİNTİ (service ile aynı hizada olmalı)
+  postgres-trade:
+    image: postgres:16-alpine
+    container_name: postgres-trade
+    environment:
+      POSTGRES_DB: tradedb
+      POSTGRES_USER: tradeuser
+      POSTGRES_PASSWORD: tradepass
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres-trade-data:/var/lib/postgresql/data
+    networks:
+      - crypto-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U tradeuser -d tradedb" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  user-service:
+    build: ./services/user-service
+    container_name: user-service
+    env_file: .env
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - crypto-network
+
+  # DÜZELTİLEN GİRİNTİ
+  postgres-user:
+    image: postgres:16-alpine
+    container_name: postgres-user
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: userdb
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: 12345
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-user-data:/var/lib/postgresql/data
+    networks:
+      - crypto-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U user -d userdb" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  matching-engine:
+    build: ./services/matching-engine
+    container_name: matching-engine
+    env_file: .env
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - crypto-network
+
+  order-service:
+    build: ./services/order-service
+    container_name: order-service
+    env_file: .env
+    depends_on:
+      postgres-order:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - crypto-network
+
+  postgres-order:
+    image: postgres:16-alpine
+    container_name: postgres-order
+    environment:
+      POSTGRES_DB: orderdb
+      POSTGRES_USER: orderuser
+      POSTGRES_PASSWORD: orderpass
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres-order-data:/var/lib/postgresql/data
+    networks:
+      - crypto-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U orderuser -d orderdb" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  wallet-service:
+    build: ./services/wallet-service
+    container_name: wallet-service
+    env_file: .env
+    depends_on:
+      postgres-wallet:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - crypto-network
+
+  postgres-wallet:
+    image: postgres:16-alpine
+    container_name: postgres-wallet
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: walletdb
+      POSTGRES_USER: walletuser
+      POSTGRES_PASSWORD: walletpass
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres-wallet-data:/var/lib/postgresql/data
+    networks:
+      - crypto-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U walletuser -d walletdb" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: crypto-exchange
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - crypto-network
+
+volumes:
+  kafka-data:
+  redis-data:
+  postgres-user-data:
+  postgres-order-data:
+  postgres-trade-data:
+  postgres-wallet-data:
+
+networks:
+  crypto-network:
+    driver: bridge
+    name: crypto-network

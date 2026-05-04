@@ -4,6 +4,7 @@ package com.crypto_exchange.order_service.controller;
 
 import com.crypto_exchange.order_service.dto.request.CreateOrderRequest;
 import com.crypto_exchange.order_service.dto.response.OrderResponse;
+import com.crypto_exchange.order_service.dto.response.PageResponse;
 import com.crypto_exchange.order_service.security.UserPrincipal;
 import com.crypto_exchange.order_service.service.OrderService;
 import jakarta.validation.Valid;
@@ -41,7 +42,7 @@ public class OrderController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<Page<OrderResponse>> getMyOrders(
+    public ResponseEntity<PageResponse<OrderResponse>> getMyOrders(
             @AuthenticationPrincipal UserPrincipal principal,
             Pageable pageable) {
         return ResponseEntity.ok(orderService.getMyOrders(principal.getUserId(), pageable));

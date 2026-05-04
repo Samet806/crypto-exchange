@@ -1,0 +1,27 @@
+# Environment
+.env
+.env.local
+*.env
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Java
+target/
+*.class
+*.log
+
+# Go
+*.exe
+
+# Build
+build/
+dist/
+out/
+
+# OS
+.DS_Store
+Thumbs.db

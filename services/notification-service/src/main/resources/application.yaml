@@ -3,12 +3,12 @@ spring:
     name: notification-service
 
   kafka:
-    bootstrap-servers: localhost:9093
+    bootstrap-servers: kafka:9092  # Docker içi bağlantı
     consumer:
-      group-id: notification-service
+      group-id: notification-group
       auto-offset-reset: earliest
-      key-: org.apache.kafka.common.serialization.StringDeserializer
-      value-deseriadeserializerlizer: org.springframework.kafka.support.serializer.JsonDeserializer
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
         spring.json.trusted.packages: "*"
         spring.json.use.type.headers: false
@@ -17,8 +17,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: sametkoruk2@gmail.com
-    password: uklh ywfr pvet uska
+    username: ${MAIL_USERNAME} # Güvenlik için .env'den alalım
+    password: ${MAIL_PASSWORD} # Uygulama şifresi (App Password)
     properties:
       mail:
         smtp:
@@ -26,9 +26,6 @@ spring:
           starttls:
             enable: true
             required: true
-          connectiontimeout: 5000
-          timeout: 5000
-          writetimeout: 5000
 
   thymeleaf:
     prefix: classpath:/templates/
@@ -43,10 +40,12 @@ app:
     topics:
       user-registered: user.registered
   mail:
-    from: sametkoruk2@gmail.com
+    from: ${MAIL_USERNAME}
     from-name: Crypto Exchange
   frontend:
-    base-url: http://localhost:8081/api/v1/auth
+    # Kullanıcı e-postadaki linke tıkladığında tarayıcı üzerinden gideceği için
+    # burası localhost kalabilir veya domain adınız gelebilir.
+    base-url: http://localhost:8079/api/auth
 
 logging:
   level:

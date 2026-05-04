@@ -32,6 +32,8 @@ public class GatewayHeaderFilter extends OncePerRequestFilter {
         String userIdHeader = request.getHeader(USER_ID_HEADER);
         String roleHeader = request.getHeader(USER_ROLE_HEADER);
 
+        log.info("Authentication order :{} ",userIdHeader);
+
         if (userIdHeader != null && !userIdHeader.isBlank()) {
             try {
                 UUID userId = UUID.fromString(userIdHeader);

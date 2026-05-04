@@ -3,6 +3,7 @@ package com.crypto_exchange.order_service.service;
 
 import com.crypto_exchange.order_service.dto.request.CreateOrderRequest;
 import com.crypto_exchange.order_service.dto.response.OrderResponse;
+import com.crypto_exchange.order_service.dto.response.PageResponse;
 import com.crypto_exchange.order_service.entity.Order;
 import com.crypto_exchange.order_service.entity.OrderSide;
 import com.crypto_exchange.order_service.entity.OrderStatus;
@@ -193,10 +194,19 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public Page<OrderResponse> getMyOrders(UUID userId, Pageable pageable) {
-        return orderRepository
-                .findByUserIdOrderByCreatedAtDesc(userId, pageable)
-                .map(orderMapper::toResponse);
+    public PageResponse<OrderResponse> getMyOrders(UUID userId, Pageable pageable) {
+
+        Page<Order> page = orderRepository
+                .findByUserIdOrderByCreatedAtDesc(userId, pageable);
+
+        return new PageResponse<>(
+                page.map(orderMapper::toResponse).getContent(),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.isLast()
+        );
     }
 
     @Transactional(readOnly = true)

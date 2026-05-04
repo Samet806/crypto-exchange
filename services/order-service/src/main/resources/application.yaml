@@ -3,27 +3,28 @@ spring:
     name: order-service
 
   datasource:
-    url: jdbc:postgresql://localhost:5436/orderdb
-    username: orderuser
-    password: orderpass
+    # localhost:5436 yerine docker-compose'daki servis adı ve iç port (5432)
+    url: jdbc:postgresql://postgres-order:5432/orderdb
+    username: ${ORDER_DB_USER}
+    password: ${ORDER_DB_PASS}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: validate # Tabloları Flyway oluşturacağı için validate kalmalı
     show-sql: true
     properties:
       hibernate:
         format_sql: true
+
   kafka:
-    bootstrap-servers: localhost:9093
+    bootstrap-servers: kafka:9092
     consumer:
       key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
         spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
-
         spring.json.trusted.packages: "*"
 
   flyway:
@@ -33,15 +34,17 @@ spring:
 server:
   port: 8085
 
-logging:
-  level:
-    com.cryptoexchange.order_service: DEBUG
-
 grpc:
   client:
     wallet-service:
-      address: static://localhost:9091
+      # Wallet service'e Docker network üzerinden ismiyle bağlan
+      address: static://wallet-service:9091
       negotiation-type: plaintext
     matching-engine:
-      address: static://localhost:9094
+      # Matching engine'e Docker network üzerinden ismiyle bağlan
+      address: static://matching-engine:9094
       negotiation-type: plaintext
+
+logging:
+  level:
+    com.cryptoexchange.order_service: DEBUG

@@ -127,7 +127,7 @@ public class AuthService {
         }
 
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
-        System.out.println(userPrincipal);
+
         User user = userPrincipal.getUser();
 
         String accessToken = jwtService.generateAccessToken(

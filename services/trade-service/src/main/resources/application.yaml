@@ -3,21 +3,26 @@ spring:
     name: trade-service
 
   datasource:
-    url: jdbc:postgresql://localhost:5435/tradedb
-    username: tradeuser
-    password: tradepass
+    # localhost:5435 yerine docker-compose'daki db servis adı ve iç port (5432)
+    url: jdbc:postgresql://postgres-trade:5432/tradedb
+    username: ${TRADE_DB_USER}
+    password: ${TRADE_DB_PASS}
+    driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
       ddl-auto: validate
+    show-sql: true
 
   flyway:
     enabled: true
+    locations: classpath:db/migration
 
   kafka:
-    bootstrap-servers: localhost:9093
+    bootstrap-servers: kafka:9092  # Docker iç ağı bağlantısı
     consumer:
-      group-id: trade-service
+      group-id: trade-group
+      auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
@@ -37,4 +42,8 @@ server:
 
 grpc:
   server:
-    port: 9090
+    port: 9090 # gRPC hizmet portu
+
+logging:
+  level:
+    com.cryptoexchange.trade_service: DEBUG

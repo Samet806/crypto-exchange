@@ -4,12 +4,12 @@ spring:
 
   data:
     redis:
-      host: localhost
+      host: redis  # localhost yerine servis adı
       port: 6379
       password: redis12345
 
   kafka:
-    bootstrap-servers: localhost:9093
+    bootstrap-servers: kafka:9092  # Docker network içi bağlantı
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -24,7 +24,3 @@ server:
 grpc:
   server:
     port: 9094
-
-logging:
-  level:
-    com.cryptoexchange.matching_engine: DEBUG

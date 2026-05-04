@@ -14,7 +14,7 @@ import java.util.UUID;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Builder
+
 public class OrderResponse {
     private UUID id;
     private UUID userId;

@@ -3,9 +3,10 @@ spring:
     name: wallet-service
 
   datasource:
-    url: jdbc:postgresql://localhost:5434/walletdb
-    username: walletuser
-    password: walletpass
+    # localhost:5434 yerine docker-compose'daki servis adı
+    url: jdbc:postgresql://postgres-wallet:5432/walletdb
+    username: ${WALLET_DB_USER}
+    password: ${WALLET_DB_PASS}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -23,15 +24,13 @@ spring:
     baseline-on-migrate: true
 
   kafka:
-    bootstrap-servers: localhost:9093
+    bootstrap-servers: kafka:9092 # Docker içi bağlantı
     consumer:
       key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
-
       properties:
         spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
-
         spring.json.trusted.packages: "*"
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -54,9 +53,8 @@ logging:
     com.cryptoexchange.wallet_service: DEBUG
     org.springframework.kafka: INFO
 
-jwt:
-  secret: FaC2N5tUi1obyEcxLo+f3qvqb6Qs1DaCiX0enCJPl9g=
+
 
 grpc:
   server:
-    port: 9091
+    port: 9091 # gRPC server portu

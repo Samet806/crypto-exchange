@@ -2,9 +2,10 @@ spring:
   application:
     name: user-service
   datasource :
-    url : jdbc:postgresql://localhost:5433/userdb
-    username : user
-    password : 12345
+    # localhost:5433 yerine docker-compose'daki postgres servis adı
+    url : jdbc:postgresql://postgres-user:5432/userdb
+    username : ${USER_DB_USER}
+    password : ${USER_DB_PASS}
     driver-class-name : org.postgresql.Driver
 
   jpa:
@@ -25,13 +26,13 @@ spring:
     type: redis
   data:
     redis:
-      host: localhost
+      host: redis  # localhost yerine redis servis adı
       port: 6379
-      password: redis12345
+      password: ${REDIS_PASSWORD}
       timeout: 2000ms
 
   kafka:
-    bootstrap-servers: localhost:9093
+    bootstrap-servers: kafka:9092 # Docker içi Kafka portu
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -45,9 +46,8 @@ spring:
 server:
   port: 8081
 
-
 jwt:
-  secret: FaC2N5tUi1obyEcxLo+f3qvqb6Qs1DaCiX0enCJPl9g=
+  secret: ${JWT_SECRET}
   access-token-expiration-ms: 900000
   refresh-token-expiration-ms: 604800000
 
